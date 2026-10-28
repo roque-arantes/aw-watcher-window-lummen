@@ -61,7 +61,11 @@ def get_current_window_windows() -> Optional[dict]:
     if title is None:
         title = "unknown"
 
-    return {"app": app, "title": title}
+    window = {"app": app, "title": title}
+    if app.lower() == "excel.exe":
+        window.update(windows.get_excel_context())
+
+    return window
 
 
 def get_current_window(strategy: Optional[str] = None) -> Optional[dict]:

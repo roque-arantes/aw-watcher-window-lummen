@@ -24,8 +24,16 @@ that it might not get the exact version of the dependencies due to not reading t
 
 In order for this watcher to be available in the UI, you'll need to have a Away From Computer (afk) watcher running alongside it.
 
+### Excel metadata on Windows
+
+When the active application is Microsoft Excel, the Windows watcher also
+records the active workbook, worksheet, and cell address when Excel exposes
+them through its automation interface. It does not read or store cell
+contents, and it does not start Excel if no running Excel instance is
+available. These fields are `workbook`, `worksheet`, and `cell` in the
+window event data.
+
 ### Note to macOS users
 
 To log current window title the terminal needs access to macOS accessibility API.
 This can be enabled in `System Preferences > Security & Privacy > Accessibility`, then add the Terminal to this list. If this is not enabled the watcher can only log current application, and not window title.
-

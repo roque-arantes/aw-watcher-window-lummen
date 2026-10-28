@@ -1,3 +1,4 @@
+import logging
 import os
 import time
 from typing import Optional
@@ -5,7 +6,10 @@ from typing import Optional
 import win32api
 import win32gui
 import win32process
+import pywintypes
 import wmi
+
+logger = logging.getLogger(__name__)
 
 
 def get_app_path(hwnd) -> Optional[str]:
@@ -42,6 +46,36 @@ def get_window_title(hwnd):
 def get_active_window_handle():
     hwnd = win32gui.GetForegroundWindow()
     return hwnd
+
+
+def get_excel_context() -> dict:
+    """Return non-content metadata for the active Excel workbook and worksheet.
+
+    GetActiveObject is intentionally used instead of Dispatch so that the
+    watcher never starts Excel as a side effect of collecting metadata.
+    """
+    try:
+        import win32com.client
+
+        excel = win32com.client.GetActiveObject("Excel.Application")
+        workbook = excel.ActiveWorkbook
+        worksheet = excel.ActiveSheet
+        cell = excel.ActiveCell
+        context = {}
+
+        if workbook is not None and workbook.Name:
+            context["workbook"] = workbook.Name
+        if worksheet is not None and worksheet.Name:
+            context["worksheet"] = worksheet.Name
+        if cell is not None and cell.Address:
+            context["cell"] = cell.Address
+
+        return context
+    except (AttributeError, OSError):
+        return {}
+    except pywintypes.com_error:
+        logger.debug("Unable to read active Excel metadata", exc_info=True)
+        return {}
 
 
 # WMI-version, used as fallback if win32gui/win32process/win32api fails (such as for "run as admin" processes)

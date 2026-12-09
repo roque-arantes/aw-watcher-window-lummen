@@ -208,6 +208,7 @@ def heartbeat_loop(
     exclude_titles=[],
     research_category_map=None,
     research_app_category_map=None,
+    ui_automation=None,
 ):
     while True:
         if os.getppid() == 1:
@@ -216,7 +217,7 @@ def heartbeat_loop(
 
         current_window = None
         try:
-            current_window = get_current_window(strategy)
+            current_window = get_current_window(strategy, ui_automation=ui_automation)
             logger.debug(current_window)
         except (FatalError, OSError):
             # Fatal exceptions should quit the program

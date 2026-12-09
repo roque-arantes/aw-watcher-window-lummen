@@ -1,7 +1,10 @@
+import logging
 import sys
 from typing import Optional
 
 from .exceptions import FatalError
+
+logger = logging.getLogger(__name__)
 
 
 def get_current_window_linux() -> Optional[dict]:
@@ -35,7 +38,7 @@ def get_current_window_macos(strategy: str) -> Optional[dict]:
         raise FatalError(f"invalid strategy '{strategy}'")
 
 
-def get_current_window_windows() -> Optional[dict]:
+def get_current_window_windows(ui_automation=None) -> Optional[dict]:
     from . import windows
 
     window_handle = windows.get_active_window_handle()
@@ -61,14 +64,43 @@ def get_current_window_windows() -> Optional[dict]:
     if title is None:
         title = "unknown"
 
-    window = {"app": app, "title": title}
+    try:
+        path = windows.get_app_path(window_handle)
+    except Exception:
+        try:
+            path = windows.get_app_path_wmi(window_handle)
+        except Exception:
+            path = None
+
+    window = {"app": app, "title": title, "path": path}
+    try:
+        window.update(windows.get_window_metadata(window_handle))
+    except Exception:
+        logger.debug("Unable to read generic window metadata", exc_info=True)
+
+    try:
+        window["ui_automation"] = windows.get_ui_automation_snapshot(
+            window_handle,
+            app_name=app,
+            config=ui_automation,
+        )
+    except Exception:
+        logger.debug("Unable to read UI Automation metadata", exc_info=True)
+
     if app.lower() == "excel.exe":
         window.update(windows.get_excel_context())
+    elif app.lower() == "spotify.exe":
+        try:
+            window["spotify"] = windows.get_spotify_context(window_handle)
+        except Exception:
+            logger.debug("Unable to read Spotify UI Automation metadata", exc_info=True)
 
     return window
 
 
-def get_current_window(strategy: Optional[str] = None) -> Optional[dict]:
+def get_current_window(
+    strategy: Optional[str] = None, ui_automation=None
+) -> Optional[dict]:
     """
     :raises FatalError: if a fatal error occurs (e.g. unsupported platform, X server closed)
     """
@@ -80,6 +112,6 @@ def get_current_window(strategy: Optional[str] = None) -> Optional[dict]:
             raise FatalError("macOS strategy not specified")
         return get_current_window_macos(strategy)
     elif sys.platform in ["win32", "cygwin"]:
-        return get_current_window_windows()
+        return get_current_window_windows(ui_automation=ui_automation)
     else:
         raise FatalError(f"Unknown platform: {sys.platform}")

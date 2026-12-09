@@ -46,6 +46,20 @@ def parse_args():
     default_exclude_titles = config["exclude_titles"]
     default_strategy_macos = config["strategy_macos"]
     default_research_enabled = config.get("research_enabled", False)
+    ui_automation = dict(
+        config.get(
+            "ui_automation",
+            {
+                "enabled": True,
+                "read_allowed_values": False,
+                "allowed_apps": [],
+                "allowed_control_names": [],
+                "max_depth": 6,
+                "max_elements": 250,
+                "max_value_length": 500,
+            },
+        )
+    )
 
     parser = argparse.ArgumentParser(
         description="A cross platform window watcher for Activitywatch.\nSupported on: Linux (X11), macOS and Windows."
@@ -94,4 +108,5 @@ def parse_args():
     parsed_args = parser.parse_args()
     parsed_args.research_category_map = dict(config.get("research_category_map", {}))
     parsed_args.research_app_category_map = dict(config.get("research_app_category_map", {}))
+    parsed_args.ui_automation = ui_automation
     return parsed_args
